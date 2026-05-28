@@ -1,0 +1,16 @@
+# Frontend
+whatanimal-web/node_modules/
+whatanimal-web/dist/
+
+# Backend
+whatanimal-server/target/
+whatanimal-server/data/*.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

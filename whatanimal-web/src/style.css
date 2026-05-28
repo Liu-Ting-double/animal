@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root {
+  --c-mint: #a8e6cf;
+  --c-mint-light: #d4f5e6;
+  --c-cream: #fdf6ec;
+  --c-lavender: #d4b8e0;
+  --c-warm-yellow: #f5d89a;
+  --c-peach: #f8c4b4;
+  --c-bg: #f8faf9;
+  --c-bg-card: #ffffff;
+  --c-text: #3d4a3f;
+  --c-text-secondary: #7a8a7e;
+  --c-text-muted: #a8b5ab;
+  --c-border: #e8ede9;
+  --c-accent: #6bc4a6;
+  --c-accent-hover: #5ab396;
+  --c-shadow: rgba(107, 196, 166, 0.12);
+  --c-noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  --font-main: 'Nunito', system-ui, -apple-system, sans-serif;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+}
+
+.dark {
+  --c-bg: #1a1f1c;
+  --c-bg-card: #252b27;
+  --c-text: #e0e8e2;
+  --c-text-secondary: #9aaa9e;
+  --c-text-muted: #6a7a6e;
+  --c-border: #3a4a3e;
+  --c-accent: #6bc4a6;
+  --c-accent-hover: #7dd4b6;
+  --c-shadow: rgba(0, 0, 0, 0.25);
+  --c-mint: #3a6b55;
+  --c-cream: #2a2f2b;
+  --c-lavender: #4a3a55;
+  --c-warm-yellow: #5a4a2a;
+  --c-peach: #5a3a30;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-main);
+  background: var(--c-bg);
+  color: var(--c-text);
+  transition: background 0.3s, color 0.3s;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--c-noise);
+  background-size: 256px 256px;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.5;
+}
+
+/* Page transitions */
+.page-enter-active {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.page-leave-active {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* Staggered fade-in helper */
+.stagger-in {
+  animation: staggerFadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.stagger-in:nth-child(1) { animation-delay: 0ms; }
+.stagger-in:nth-child(2) { animation-delay: 80ms; }
+.stagger-in:nth-child(3) { animation-delay: 160ms; }
+.stagger-in:nth-child(4) { animation-delay: 240ms; }
+.stagger-in:nth-child(5) { animation-delay: 320ms; }
+.stagger-in:nth-child(6) { animation-delay: 400ms; }
+
+@keyframes staggerFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Breathing animation */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* Glow pulse */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(107, 196, 166, 0.2); }
+  50% { box-shadow: 0 0 35px rgba(107, 196, 166, 0.4); }
+}
+
+/* Ripple */
+@keyframes ripple {
+  0% { transform: scale(0); opacity: 0.6; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* Shimmer for rare cards */
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
