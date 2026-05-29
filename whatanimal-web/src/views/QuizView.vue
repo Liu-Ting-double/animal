@@ -64,9 +64,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { questions, hiddenQuestions } from "@/data/questions.js";
+import { questions as fallbackQuestions, hiddenQuestions as fallbackHidden } from "@/data/questions.js";
 import { calculateScores, compressToLMH } from "@/utils/scoring.js";
 import { matchPersonality } from "@/utils/matching.js";
 import { saveResult } from "@/utils/storage.js";
@@ -76,7 +76,32 @@ const router = useRouter();
 const currentIndex = ref(0);
 const answers = ref([]);
 const selectedOption = ref(null);
-const allQuestions = ref([...questions]);
+const allQuestions = ref([]);
+const hiddenPool = ref([]);
+
+onMounted(async () => {
+  try {
+    const res = await fetch("/api/questions");
+    if (res.ok) {
+      const data = await res.json();
+      allQuestions.value = (data.questions || []).map(q => ({
+        id: q.id,
+        question: q.questionText,
+        options: typeof q.options === "string" ? JSON.parse(q.options) : q.options,
+      }));
+      hiddenPool.value = (data.hiddenQuestions || []).map(q => ({
+        id: q.id,
+        trigger: q.triggerCondition,
+        question: q.questionText,
+        options: typeof q.options === "string" ? JSON.parse(q.options) : q.options,
+      }));
+      return;
+    }
+  } catch {}
+  // Fallback to static data
+  allQuestions.value = [...fallbackQuestions];
+  hiddenPool.value = [...fallbackHidden];
+});
 
 const currentQuestion = computed(() => allQuestions.value[currentIndex.value]);
 const totalQuestions = computed(() => allQuestions.value.length);
@@ -120,14 +145,16 @@ function checkHiddenQuestions() {
     lazyCount >= 5 &&
     !allQuestions.value.find((q) => q.id === 51)
   ) {
-    allQuestions.value.splice(currentIndex.value + 1, 0, hiddenQuestions[0]);
+    const hq = hiddenPool.value.find(q => q.id === 51) || fallbackHidden[0];
+    allQuestions.value.splice(currentIndex.value + 1, 0, hq);
   }
 
   if (
     answers.value[answers.value.length - 1]?.label === "A" &&
     !allQuestions.value.find((q) => q.id === 52)
   ) {
-    allQuestions.value.splice(currentIndex.value + 1, 0, hiddenQuestions[1]);
+    const hq = hiddenPool.value.find(q => q.id === 52) || fallbackHidden[1];
+    allQuestions.value.splice(currentIndex.value + 1, 0, hq);
   }
 }
 

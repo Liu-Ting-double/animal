@@ -26,6 +26,8 @@ public class AdminController {
         this.statsService = statsService;
     }
 
+
+
     @PostMapping("/auth")
     public ResponseEntity<Map<String, Object>> auth(@RequestBody Map<String, String> body) {
         String token = body.get("token");
