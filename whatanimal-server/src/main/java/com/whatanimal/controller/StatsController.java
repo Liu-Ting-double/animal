@@ -18,23 +18,18 @@ public class StatsController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getStats() {
-        try {
-            return ResponseEntity.ok(statsService.getStats());
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().build();
-        }
+        return ResponseEntity.ok(statsService.getStats());
     }
 
     @GetMapping("/avg-scores")
     public ResponseEntity<Map<String, Object>> getAvgScores(@RequestParam String type) {
-        try {
-            Map<String, Object> result = statsService.getAvgScores(type);
-            if (result == null) {
-                return ResponseEntity.ok(Map.of("error", "No data for type: " + type));
-            }
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().build();
+        if (type == null || type.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "type parameter is required"));
         }
+        Map<String, Object> result = statsService.getAvgScores(type.trim().toUpperCase());
+        if (result == null) {
+            return ResponseEntity.ok(Map.of("error", "No data for type: " + type));
+        }
+        return ResponseEntity.ok(result);
     }
 }

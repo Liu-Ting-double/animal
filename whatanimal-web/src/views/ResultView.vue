@@ -42,7 +42,10 @@
       <h3 class="text-lg font-bold mb-1" style="color: var(--c-text)">你的 15 维度画像</h3>
       <p class="text-xs mb-4" style="color: var(--c-text-muted)">基于你的答题数据生成</p>
       <RadarChart :scores="result.rawScores" :avgScores="avgScores" :color="personality.themeColor" />
-      <p v-if="avgScores" class="text-xs text-center mt-2" style="color: var(--c-text-muted)">
+      <p v-if="avgLoading" class="text-xs text-center mt-2" style="color: var(--c-text-muted)">
+        正在加载社区对比数据...
+      </p>
+      <p v-else-if="avgScores" class="text-xs text-center mt-2" style="color: var(--c-text-muted)">
         灰色虚线 = 同人格社区平均（{{ avgScores.count }} 人）
       </p>
     </div>
@@ -123,6 +126,7 @@ const personality = computed(
 );
 
 const avgScores = ref(null);
+const avgLoading = ref(true);
 
 onMounted(async () => {
   try {
@@ -131,7 +135,9 @@ onMounted(async () => {
       const data = await res.json();
       if (data.avgScores) avgScores.value = data;
     }
-  } catch {}
+  } catch {} finally {
+    avgLoading.value = false;
+  }
 });
 
 const rarityText = computed(() => {

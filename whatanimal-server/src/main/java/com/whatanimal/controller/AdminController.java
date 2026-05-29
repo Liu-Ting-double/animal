@@ -1,9 +1,9 @@
 package com.whatanimal.controller;
 
+import com.whatanimal.config.AdminHelper;
 import com.whatanimal.dao.SubmissionDao;
 import com.whatanimal.model.Submission;
 import com.whatanimal.service.StatsService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,21 +17,18 @@ public class AdminController {
 
     private final SubmissionDao dao;
     private final StatsService statsService;
+    private final AdminHelper adminHelper;
 
-    @Value("${app.admin-token}")
-    private String adminToken;
-
-    public AdminController(SubmissionDao dao, StatsService statsService) {
+    public AdminController(SubmissionDao dao, StatsService statsService, AdminHelper adminHelper) {
         this.dao = dao;
         this.statsService = statsService;
+        this.adminHelper = adminHelper;
     }
-
-
 
     @PostMapping("/auth")
     public ResponseEntity<Map<String, Object>> auth(@RequestBody Map<String, String> body) {
         String token = body.get("token");
-        if (adminToken.equals(token)) {
+        if (adminHelper.isValidToken(token)) {
             return ResponseEntity.ok(Map.of("success", true));
         }
         return ResponseEntity.status(401).body(Map.of("error", "Invalid token"));
@@ -42,8 +39,9 @@ public class AdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             HttpServletRequest request) {
-        String err = checkToken(request);
-        if (err != null) return ResponseEntity.status(401).body(Map.of("error", err));
+        if (!adminHelper.isValidToken(request)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
 
         List<Submission> items = dao.findAll(page, size);
         long total = dao.getTotalCount();
@@ -59,8 +57,9 @@ public class AdminController {
     public ResponseEntity<Map<String, Object>> deleteSubmission(
             @PathVariable long id,
             HttpServletRequest request) {
-        String err = checkToken(request);
-        if (err != null) return ResponseEntity.status(401).body(Map.of("error", err));
+        if (!adminHelper.isValidToken(request)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized"));
+        }
 
         Submission found = dao.findById(id);
         if (found == null) {
@@ -69,13 +68,5 @@ public class AdminController {
         dao.deleteById(id);
         statsService.invalidateCache();
         return ResponseEntity.ok(Map.of("success", true));
-    }
-
-    private String checkToken(HttpServletRequest request) {
-        String token = request.getHeader("X-Admin-Token");
-        if (!adminToken.equals(token)) {
-            return "Unauthorized";
-        }
-        return null;
     }
 }
