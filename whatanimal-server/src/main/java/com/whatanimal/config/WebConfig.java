@@ -14,8 +14,8 @@ public class WebConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
-                    .allowedOrigins("http://localhost:3000", "http://localhost:5173")
-                    .allowedMethods("GET", "POST", "OPTIONS")
+                    .allowedOrigins("http://localhost:3000", "http://localhost:3001", "http://localhost:5173")
+                    .allowedMethods("GET", "POST", "DELETE", "OPTIONS")
                     .allowedHeaders("*")
                     .allowCredentials(true)
                     .maxAge(3600);

@@ -26,6 +26,11 @@ const routes = [
     name: "rank",
     component: () => import("@/views/RankView.vue"),
   },
+  {
+    path: "/admin",
+    name: "admin",
+    component: () => import("@/views/AdminView.vue"),
+  },
 ];
 
 const router = createRouter({

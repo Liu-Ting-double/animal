@@ -12,8 +12,9 @@ spring:
 
 app:
   dedup:
-    enabled: true
+    enabled: false
     cooldown-hours: 24
+  admin-token: "050928root"
 
 logging:
   level:

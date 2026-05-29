@@ -2,6 +2,7 @@ package com.whatanimal.controller;
 
 import com.whatanimal.model.SubmitRequest;
 import com.whatanimal.service.SubmitService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class SubmitController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> submit(
-            @RequestBody SubmitRequest request,
+            @Valid @RequestBody SubmitRequest request,
             HttpServletRequest httpRequest) {
         try {
             String ip = httpRequest.getRemoteAddr();

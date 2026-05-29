@@ -28,6 +28,8 @@ public class SubmissionDao {
         return s;
     };
 
+    // ===================== 基础 CRUD =====================
+
     public int insert(Submission submission) {
         return jdbc.update(
             "INSERT INTO submissions (type, scores, lmh, ip_hash) VALUES (?, ?, ?, ?)",
@@ -37,6 +39,24 @@ public class SubmissionDao {
             submission.getIpHash()
         );
     }
+
+    public Submission findById(long id) {
+        List<Submission> list = jdbc.query(
+            "SELECT * FROM submissions WHERE id = ?", rowMapper, id
+        );
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    public int deleteById(long id) {
+        return jdbc.update("DELETE FROM submissions WHERE id = ?", id);
+    }
+
+    public long getTotalCount() {
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM submissions", Long.class);
+        return count != null ? count : 0;
+    }
+
+    // ===================== 排行榜 =====================
 
     public List<Map<String, Object>> getLeaderboard() {
         return jdbc.queryForList(
@@ -55,11 +75,6 @@ public class SubmissionDao {
         );
     }
 
-    public long getTotalCount() {
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM submissions", Long.class);
-        return count != null ? count : 0;
-    }
-
     public int checkDuplicate(String ipHash, int cooldownHours) {
         Integer count = jdbc.queryForObject(
             "SELECT COUNT(*) FROM submissions " +
@@ -67,5 +82,70 @@ public class SubmissionDao {
             Integer.class, ipHash, cooldownHours
         );
         return count != null ? count : 0;
+    }
+
+    // ===================== 统计 =====================
+
+    /** 按时间段统计各人格类型数量 */
+    public List<Map<String, Object>> getTypeDistribution(String since) {
+        if (since == null) {
+            return jdbc.queryForList(
+                "SELECT type, COUNT(*) as count FROM submissions GROUP BY type ORDER BY count DESC"
+            );
+        }
+        return jdbc.queryForList(
+            "SELECT type, COUNT(*) as count FROM submissions " +
+            "WHERE created_at >= ? GROUP BY type ORDER BY count DESC", since
+        );
+    }
+
+    /** 查询某个人格所有提交的平均维度分数 */
+    public Map<String, Object> getAvgScoresByType(String type) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "SELECT scores FROM submissions WHERE type = ?", type
+        );
+        if (rows.isEmpty()) return null;
+
+        String[] keys = {"S1","S2","S3","Em1","Em2","Em3","So1","So2","So3","Ac1","Ac2","Ac3","M1","M2","M3"};
+        double[] sums = new double[15];
+        int count = 0;
+
+        for (Map<String, Object> row : rows) {
+            String scoresJson = (String) row.get("scores");
+            if (scoresJson == null) continue;
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> scores = new com.fasterxml.jackson.databind.ObjectMapper()
+                    .readValue(scoresJson, Map.class);
+                for (int i = 0; i < keys.length; i++) {
+                    Object v = scores.get(keys[i]);
+                    if (v instanceof Number n) sums[i] += n.doubleValue();
+                }
+                count++;
+            } catch (Exception ignored) {}
+        }
+
+        if (count == 0) return null;
+
+        var result = new java.util.LinkedHashMap<String, Object>();
+        result.put("type", type);
+        result.put("count", count);
+        var avgScores = new java.util.LinkedHashMap<String, Double>();
+        for (int i = 0; i < keys.length; i++) {
+            avgScores.put(keys[i], Math.round(sums[i] / count * 100.0) / 100.0);
+        }
+        result.put("avgScores", avgScores);
+        return result;
+    }
+
+    // ===================== 管理 =====================
+
+    /** 分页查看原始提交记录 */
+    public List<Submission> findAll(int page, int size) {
+        int offset = page * size;
+        return jdbc.query(
+            "SELECT * FROM submissions ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            rowMapper, size, offset
+        );
     }
 }

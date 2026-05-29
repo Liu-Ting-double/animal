@@ -18,7 +18,7 @@
 
         <div class="relative z-10">
           <div
-            class="text-4xl mb-3 transition-transform duration-300 group-hover:scale-125"
+            class="text-4xl mb-3 transition-transform duration-300 group-hover:scale-110"
           >
             {{ p.emoji }}
           </div>

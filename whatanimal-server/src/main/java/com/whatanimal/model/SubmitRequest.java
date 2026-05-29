@@ -1,10 +1,16 @@
 package com.whatanimal.model;
 
+import jakarta.validation.constraints.*;
 import java.util.Map;
 
 public class SubmitRequest {
+    @NotBlank(message = "type must not be blank")
     private String type;
+
+    @NotNull(message = "scores must not be null")
     private Map<String, Double> scores;
+
+    @NotNull(message = "lmh must not be null")
     private Map<String, String> lmh;
 
     public String getType() { return type; }

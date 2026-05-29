@@ -14,6 +14,8 @@ import java.security.NoSuchAlgorithmException;
 public class SubmitService {
 
     private final SubmissionDao dao;
+    private final RankService rankService;
+    private final StatsService statsService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${app.dedup.enabled:true}")
@@ -22,8 +24,10 @@ public class SubmitService {
     @Value("${app.dedup.cooldown-hours:24}")
     private int cooldownHours;
 
-    public SubmitService(SubmissionDao dao) {
+    public SubmitService(SubmissionDao dao, RankService rankService, StatsService statsService) {
         this.dao = dao;
+        this.rankService = rankService;
+        this.statsService = statsService;
     }
 
     public void submit(SubmitRequest request, String ip) throws Exception {
@@ -45,6 +49,8 @@ public class SubmitService {
 
         Submission submission = new Submission(request.getType(), scoresJson, lmhJson, ipHash);
         dao.insert(submission);
+        rankService.invalidateCache();
+        statsService.invalidateCache();
     }
 
     private String md5(String input) {
