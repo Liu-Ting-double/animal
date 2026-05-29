@@ -8,6 +8,10 @@ import * as echarts from "echarts";
 
 const props = defineProps({
   scores: Object,
+  avgScores: {
+    type: Object,
+    default: null,
+  },
   color: {
     type: String,
     default: "#6bc4a6",
@@ -38,6 +42,7 @@ onBeforeUnmount(() => {
 });
 
 watch(() => props.scores, updateChart, { deep: true });
+watch(() => props.avgScores, updateChart, { deep: true });
 watch(() => props.color, updateChart);
 
 // Darken a hex color for better contrast on white backgrounds
@@ -82,6 +87,45 @@ function updateChart() {
   ];
   const values = keys.map((k) => props.scores[k] ?? 5);
 
+  const seriesData = [
+    {
+      value: values,
+      name: "我的",
+      areaStyle: {
+        color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [
+          { offset: 0, color: hexToRgba(color, 0.1) },
+          { offset: 1, color: hexToRgba(color, 0.35) },
+        ]),
+      },
+      lineStyle: { color, width: 2.5, shadowColor: hexToRgba(color, 0.4), shadowBlur: 6 },
+      itemStyle: {
+        color,
+        borderColor: "#fff",
+        borderWidth: 2,
+        shadowColor: hexToRgba(color, 0.3),
+        shadowBlur: 4,
+      },
+      symbol: "circle",
+      symbolSize: 7,
+    },
+  ];
+
+  if (props.avgScores && props.avgScores.avgScores) {
+    const avgValues = keys.map((k) => props.avgScores.avgScores[k] ?? 5);
+    const avgColor = "#9ca3af";
+    seriesData.push({
+      value: avgValues,
+      name: "同人格平均",
+      areaStyle: {
+        color: hexToRgba(avgColor, 0.06),
+      },
+      lineStyle: { color: avgColor, width: 1.5, type: "dashed" },
+      itemStyle: { color: avgColor, borderColor: "#fff", borderWidth: 1 },
+      symbol: "circle",
+      symbolSize: 4,
+    });
+  }
+
   chart.setOption({
     radar: {
       indicator: indicators,
@@ -108,27 +152,7 @@ function updateChart() {
     series: [
       {
         type: "radar",
-        data: [
-          {
-            value: values,
-            areaStyle: {
-              color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [
-                { offset: 0, color: hexToRgba(color, 0.1) },
-                { offset: 1, color: hexToRgba(color, 0.35) },
-              ]),
-            },
-            lineStyle: { color, width: 2.5, shadowColor: hexToRgba(color, 0.4), shadowBlur: 6 },
-            itemStyle: {
-              color,
-              borderColor: "#fff",
-              borderWidth: 2,
-              shadowColor: hexToRgba(color, 0.3),
-              shadowBlur: 4,
-            },
-            symbol: "circle",
-            symbolSize: 7,
-          },
-        ],
+        data: seriesData,
         animationDuration: 1200,
         animationEasing: "cubicOut",
       },

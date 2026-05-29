@@ -41,7 +41,10 @@
     <div class="rounded-2xl shadow-md p-6 mb-6" style="background: var(--c-bg-card)">
       <h3 class="text-lg font-bold mb-1" style="color: var(--c-text)">你的 15 维度画像</h3>
       <p class="text-xs mb-4" style="color: var(--c-text-muted)">基于你的答题数据生成</p>
-      <RadarChart :scores="result.rawScores" :color="personality.themeColor" />
+      <RadarChart :scores="result.rawScores" :avgScores="avgScores" :color="personality.themeColor" />
+      <p v-if="avgScores" class="text-xs text-center mt-2" style="color: var(--c-text-muted)">
+        灰色虚线 = 同人格社区平均（{{ avgScores.count }} 人）
+      </p>
     </div>
 
     <!-- Insight text -->
@@ -105,7 +108,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import personalities from "@/data/personalities.js";
 import { getLatestResult } from "@/utils/storage.js";
@@ -118,6 +121,18 @@ const result = computed(() => getLatestResult());
 const personality = computed(
   () => personalities[route.params.type] || personalities.CAT
 );
+
+const avgScores = ref(null);
+
+onMounted(async () => {
+  try {
+    const res = await fetch(`/api/stats/avg-scores?type=${route.params.type}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.avgScores) avgScores.value = data;
+    }
+  } catch {}
+});
 
 const rarityText = computed(() => {
   const map = { common: "常见", normal: "普通", rare: "✨ 稀有" };

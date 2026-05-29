@@ -1,5 +1,11 @@
 <template>
   <div class="max-w-xl mx-auto px-4 py-8 min-h-screen flex flex-col">
+    <!-- Loading -->
+    <div v-if="loading" class="flex-1 flex items-center justify-center">
+      <p class="text-sm" style="color: var(--c-text-muted)">加载题目中...</p>
+    </div>
+
+    <template v-else>
     <!-- Progress -->
     <div class="mb-6">
       <div class="flex justify-between text-sm mb-2" style="color: var(--c-text-muted)">
@@ -60,6 +66,7 @@
         {{ isLastQuestion ? "查看结果 →" : "下一题 →" }}
       </button>
     </div>
+    </template>
   </div>
 </template>
 
@@ -78,10 +85,15 @@ const answers = ref([]);
 const selectedOption = ref(null);
 const allQuestions = ref([]);
 const hiddenPool = ref([]);
+const loading = ref(true);
 
 onMounted(async () => {
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000));
   try {
-    const res = await fetch("/api/questions");
+    const res = await Promise.race([
+      fetch("/api/questions"),
+      timeout,
+    ]);
     if (res.ok) {
       const data = await res.json();
       allQuestions.value = (data.questions || []).map(q => ({
@@ -95,12 +107,14 @@ onMounted(async () => {
         question: q.questionText,
         options: typeof q.options === "string" ? JSON.parse(q.options) : q.options,
       }));
+      loading.value = false;
       return;
     }
   } catch {}
   // Fallback to static data
   allQuestions.value = [...fallbackQuestions];
   hiddenPool.value = [...fallbackHidden];
+  loading.value = false;
 });
 
 const currentQuestion = computed(() => allQuestions.value[currentIndex.value]);
