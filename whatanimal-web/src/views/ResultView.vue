@@ -93,6 +93,14 @@
     <!-- Actions -->
     <div class="flex flex-col gap-3">
       <button
+        @click="generateShareImage"
+        :disabled="generating"
+        class="w-full py-3.5 rounded-full font-bold text-white shadow-md transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] disabled:opacity-50"
+        style="background: linear-gradient(135deg, #6366f1, #8b5cf6)"
+      >
+        {{ generating ? '生成中...' : '生成分享图' }}
+      </button>
+      <button
         @click="submitToRank"
         class="w-full py-3.5 rounded-full font-bold text-white shadow-md transition-all duration-300 hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
         :style="{ background: `linear-gradient(135deg, ${personality.themeColor}, ${personality.themeColor}dd)` }"
@@ -107,18 +115,50 @@
         再测一次
       </button>
     </div>
+
+    <!-- Hidden Share Card -->
+    <div ref="shareCardRef" class="share-card">
+      <div class="share-card-bg" :style="{ background: `linear-gradient(160deg, ${personality.themeColor}20, ${personality.themeColor}08)` }" />
+      <div class="share-blob share-blob-1" :style="{ background: personality.themeColor + '12' }" />
+      <div class="share-blob share-blob-2" :style="{ background: personality.themeColor + '0d' }" />
+      <div class="share-blob share-blob-3" :style="{ background: personality.themeColor + '0a' }" />
+      <div class="share-blob share-blob-4" :style="{ background: personality.themeColor + '0f' }" />
+      <div class="share-card-inner">
+        <div class="share-emoji">{{ personality.emoji }}</div>
+        <h2 class="share-name">{{ personality.name }}</h2>
+        <p class="share-tagline">「{{ personality.tagline }}」</p>
+        <div class="share-traits">
+          <span
+            v-for="t in personality.traits"
+            :key="t"
+            class="share-trait"
+          >{{ t }}</span>
+        </div>
+        <p class="share-desc">{{ personality.description }}</p>
+        <div class="share-rarity">
+          {{ rarityText ? '✨ ' + rarityText + '人格' : '' }}
+        </div>
+        <div class="share-brand">
+          <span class="share-brand-name">WhatAnimal</span>
+          <span class="share-brand-sub">你是什么动物 · 15维度性格测试</span>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import html2canvas from "html2canvas";
 import personalities from "@/data/personalities.js";
 import { getLatestResult } from "@/utils/storage.js";
 import RadarChart from "@/components/RadarChart.vue";
 
 const route = useRoute();
 const router = useRouter();
+const shareCardRef = ref(null);
+const generating = ref(false);
 
 const result = computed(() => getLatestResult());
 const personality = computed(
@@ -201,6 +241,28 @@ async function submitToRank() {
 function retake() {
   router.push("/quiz");
 }
+
+async function generateShareImage() {
+  if (!shareCardRef.value || generating.value) return;
+  generating.value = true;
+  try {
+    const canvas = await html2canvas(shareCardRef.value, {
+      width: 750,
+      height: 1000,
+      scale: 2,
+      useCORS: true,
+      backgroundColor: null,
+    });
+    const link = document.createElement("a");
+    link.download = `WhatAnimal-${personality.value.code}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (e) {
+    alert("生成失败，请重试");
+  } finally {
+    generating.value = false;
+  }
+}
 </script>
 
 <style scoped>
@@ -244,5 +306,146 @@ function retake() {
 .rarity-rare {
   background: linear-gradient(135deg, rgba(192, 132, 252, 0.15), rgba(251, 191, 36, 0.1));
   color: #a78bfa;
+}
+
+.share-card {
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 750px;
+  height: 1000px;
+  border-radius: 32px;
+  overflow: hidden;
+  font-family: 'Nunito', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f8faf9;
+  position: relative;
+}
+
+.share-card-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 360px;
+  border-radius: 0 0 80px 80px;
+}
+
+.share-blob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.share-blob-1 {
+  width: 300px;
+  height: 300px;
+  top: -60px;
+  right: -80px;
+}
+
+.share-blob-2 {
+  width: 200px;
+  height: 200px;
+  bottom: 120px;
+  left: -60px;
+}
+
+.share-blob-3 {
+  width: 160px;
+  height: 160px;
+  top: 400px;
+  right: 40px;
+}
+
+.share-blob-4 {
+  width: 240px;
+  height: 240px;
+  bottom: -40px;
+  right: 100px;
+}
+
+.share-card-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 40px 50px;
+  text-align: center;
+}
+
+.share-emoji {
+  font-size: 100px;
+  margin-bottom: 16px;
+  line-height: 1;
+}
+
+.share-name {
+  font-size: 42px;
+  font-weight: 900;
+  color: #111827;
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.share-tagline {
+  font-size: 20px;
+  color: #6b7280;
+  margin-bottom: 20px;
+}
+
+.share-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.share-trait {
+  font-size: 18px;
+  font-weight: 700;
+  color: #374151;
+  padding: 8px 22px;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.share-desc {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #4b5563;
+  max-width: 580px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.share-rarity {
+  font-size: 18px;
+  font-weight: 700;
+  color: #6b7280;
+  margin-bottom: 30px;
+}
+
+.share-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.share-brand-name {
+  font-size: 22px;
+  font-weight: 900;
+  color: #374151;
+  letter-spacing: 3px;
+}
+
+.share-brand-sub {
+  font-size: 13px;
+  color: #9ca3af;
 }
 </style>
